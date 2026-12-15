@@ -14,8 +14,10 @@
     .accent { color: #38BDF8; }
     .sub { margin: 4px 0 0; font-size: 13px; color: #94A3B8; }
     .card { background: #0F1B2E; border: 1px solid #1E293B; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .drop { border: 2px dashed #334155; border-radius: 14px; padding: 28px 16px; text-align: center; cursor: pointer; background: rgba(15,23,42,0.5); transition: 0.2s; }
+    .drop { border: 2px dashed #334155; border-radius: 14px; padding: 24px 14px; text-align: center; cursor: pointer; background: rgba(15,23,42,0.5); transition: 0.2s; }
     .drop:hover { border-color: #38BDF8; }
+    .specs { background: #091322; border: 1px solid #1E293B; border-radius: 12px; padding: 10px 12px; font-size: 12px; color: #CBD5E1; display: flex; flex-direction: column; gap: 4px; }
+    .specs b { color: #38BDF8; }
     .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .mode-btn { padding: 13px 10px; border-radius: 12px; border: 1px solid #1E293B; background: #091322; color: #94A3B8; font-weight: 700; font-size: 14px; cursor: pointer; }
     .mode-btn.active { background: rgba(56,189,248,0.18); border-color: #38BDF8; color: #FFFFFF; }
@@ -51,9 +53,15 @@
       <label class="drop" id="dropZone">
         <div style="font-size:34px;margin-bottom:6px;">🖼️</div>
         <div id="fileLabel" style="font-weight:700;font-size:14px;">Touchez pour choisir une photo ou prendre avec la caméra</div>
-        <div style="font-size:12px;color:#94A3B8;margin-top:4px;">JPEG, PNG, WebP · Minimum 512 px</div>
+        <div id="fileResInfo" style="font-size:12px;color:#94A3B8;margin-top:5px;">Formats : JPEG, PNG, WebP</div>
         <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="hidden" />
       </label>
+
+      <div class="specs">
+        <div>📏 <b>Minimum accepté :</b> 240 × 240 px (photos mobile / WhatsApp)</div>
+        <div>✨ <b>Recommandé (HD) :</b> ≥ 1024 px sur le plus petit côté</div>
+        <div>🌐 <b>Export généré :</b> 3840×1440 px (180°) · 4096×2048 px (360° GPano)</div>
+      </div>
 
       <div class="modes">
         <button id="btn180" class="mode-btn" onclick="setMode('180')">Panorama 180°<div style="font-size:11px;font-weight:500;margin-top:2px;">Large social (3840×1440)</div></button>
@@ -90,6 +98,8 @@
   </div>
 
 <script>
+var MIN_SIDE_PX = 240;
+
 var state = {
   file: null,
   mode: '360',
@@ -137,9 +147,40 @@ function handleSelectedFile(f) {
     showErr("Format d'image non supporté. Choisissez une photo JPEG, PNG ou WebP.");
     return;
   }
-  state.file = f;
-  document.getElementById('fileLabel').textContent = '✅ ' + f.name;
-  document.getElementById('genBtn').disabled = false;
+
+  var url = URL.createObjectURL(f);
+  var probe = new Image();
+  probe.onload = function() {
+    var w = probe.naturalWidth, h = probe.naturalHeight;
+    URL.revokeObjectURL(url);
+    var minSide = Math.min(w, h);
+    document.getElementById('fileLabel').textContent = '📷 ' + f.name;
+    var infoEl = document.getElementById('fileResInfo');
+
+    if (minSide < MIN_SIDE_PX) {
+      state.file = null;
+      document.getElementById('genBtn').disabled = true;
+      infoEl.textContent = '❌ Résolution détectée : ' + w + ' × ' + h + ' px (trop petite)';
+      infoEl.style.color = '#FCA5A5';
+      showErr("Photo trop petite (" + w + " × " + h + " px). Minimum accepté : " + MIN_SIDE_PX + " × " + MIN_SIDE_PX + " px.");
+      return;
+    }
+
+    state.file = f;
+    document.getElementById('genBtn').disabled = false;
+    if (minSide >= 1024) {
+      infoEl.textContent = '✅ Résolution : ' + w + ' × ' + h + ' px (Qualité HD idéale)';
+      infoEl.style.color = '#6EE7B7';
+    } else {
+      infoEl.textContent = '✅ Résolution : ' + w + ' × ' + h + ' px (Standard — acceptée avec lissage HD)';
+      infoEl.style.color = '#38BDF8';
+    }
+  };
+  probe.onerror = function() {
+    URL.revokeObjectURL(url);
+    showErr("Impossible de lire cette image. Essayez un fichier JPEG ou PNG.");
+  };
+  probe.src = url;
 }
 
 document.getElementById('fileInput').onchange = function(e) { handleSelectedFile(e.target.files[0]); };
@@ -236,8 +277,8 @@ window.startPipeline = async function() {
     });
     URL.revokeObjectURL(imgUrl);
 
-    if (Math.min(img.naturalWidth, img.naturalHeight) < 512) {
-      throw new Error("Image trop petite (" + img.naturalWidth + "×" + img.naturalHeight + " px). Minimum requis : 512 px.");
+    if (Math.min(img.naturalWidth, img.naturalHeight) < MIN_SIDE_PX) {
+      throw new Error("Image trop petite (" + img.naturalWidth + "×" + img.naturalHeight + " px). Minimum requis : " + MIN_SIDE_PX + " px.");
     }
 
     await sleep(60);
@@ -250,7 +291,6 @@ window.startPipeline = async function() {
     var outH = state.mode === '360' ? 2048 : 1440;
     state.outW = outW; state.outH = outH;
 
-    // Build panoramic strip on 2048px working buffer for smooth blending
     var workW = 2048, workH = state.mode === '360' ? 1024 : 768;
     var bandH = state.mode === '360' ? Math.round(workH * 0.74) : workH;
     var topPad = Math.round((workH - bandH) / 2);
@@ -265,10 +305,8 @@ window.startPipeline = async function() {
     var sideW = Math.round((workW - centerW) / 2);
     var centerX = sideW;
 
-    // Draw center cropped source
     sctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, centerX, topPad, centerW, bandH);
 
-    // Draw mirrored left & right extensions with gentle blur for seamless continuity
     sctx.save();
     sctx.filter = 'blur(2px) brightness(0.98)';
     sctx.translate(sideW, topPad);
@@ -283,12 +321,10 @@ window.startPipeline = async function() {
     sctx.drawImage(img, crop.sx + Math.round(crop.sw * 0.2), crop.sy, Math.round(crop.sw * 0.8), crop.sh, 0, 0, sideW + 30, bandH);
     sctx.restore();
 
-    // Cosine alpha feathering across left/center & center/right boundaries + 360 wrap seam
     var imgData = sctx.getImageData(0, topPad, workW, bandH);
     var px = imgData.data;
     var blendW = 48;
 
-    // Soften center edges over side extensions
     var cCopy = document.createElement('canvas'); cCopy.width = centerW; cCopy.height = bandH;
     cCopy.getContext('2d').drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, centerW, bandH);
     var cData = cCopy.getContext('2d').getImageData(0, 0, centerW, bandH).data;
@@ -321,7 +357,6 @@ window.startPipeline = async function() {
     }
     sctx.putImageData(imgData, 0, topPad);
 
-    // Polar zenith & nadir smooth fill for 2:1 360° equirectangular
     if (state.mode === '360' && topPad > 0) {
       sctx.save();
       sctx.filter = 'blur(18px)';
@@ -369,7 +404,6 @@ function blobToBase64(blob) {
   });
 }
 
-// 3. Zero-dependency 60fps WebGL Spherical Equirectangular Viewer (Touch + Gyroscope)
 function launchViewer(previewCanvas) {
   cancelAnimationFrame(state.rafId);
   var canvas = document.getElementById('glCanvas');
@@ -457,7 +491,6 @@ window.toggleGyro = async function() {
   b.classList.toggle('on', state.gyroOn);
 };
 
-// 4. Native Android (Capacitor) OR Web Save & Share
 window.saveOutput = async function() {
   if (!state.outBlob) return;
   var fileName = 'PanoSnap_' + state.mode + '_' + Date.now() + '.jpg';
@@ -505,6 +538,9 @@ window.resetApp = function() {
   state.file = null; state.outBlob = null; state.gyroOn = false;
   document.getElementById('fileInput').value = '';
   document.getElementById('fileLabel').textContent = 'Touchez pour choisir une photo ou prendre avec la caméra';
+  var infoEl = document.getElementById('fileResInfo');
+  infoEl.textContent = 'Formats : JPEG, PNG, WebP';
+  infoEl.style.color = '#94A3B8';
   document.getElementById('genBtn').disabled = true;
   document.getElementById('progWrap').classList.add('hidden');
   document.getElementById('resultCard').classList.add('hidden');
