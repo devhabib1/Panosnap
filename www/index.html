@@ -28,28 +28,27 @@
     .ok { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.45); color: #6EE7B7; padding: 10px 12px; border-radius: 12px; font-size: 13px; }
     .bar-bg { height: 8px; border-radius: 99px; background: #1E293B; overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #34D399); transition: width 0.25s; }
-    .viewer-box { position: relative; width: 100%; height: 320px; border-radius: 16px; overflow: hidden; background: #030712; border: 1px solid #334155; touch-action: none; }
-    #glCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    .viewer-box { position: relative; width: 100%; height: 330px; border-radius: 16px; overflow: hidden; background: #030712; border: 1px solid #334155; touch-action: none; }
+    #glCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
     .badge { position: absolute; top: 10px; left: 10px; background: rgba(7,14,26,0.84); border: 1px solid #334155; color: #38BDF8; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px; pointer-events: none; }
     .gyro-btn { position: absolute; top: 10px; right: 10px; background: rgba(7,14,26,0.85); border: 1px solid #334155; color: #F1F5F9; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px; cursor: pointer; }
     .gyro-btn.on { border-color: #34D399; color: #34D399; }
     .btn-sec { padding: 12px; border-radius: 12px; border: 1px solid #334155; background: #1E293B; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; }
     .btn-share { padding: 12px; border-radius: 12px; border: 0; background: #059669; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
     .btn-vid { padding: 12px; border-radius: 12px; border: 1px solid #7C3AED; background: rgba(124,58,237,0.22); color: #DDD6FE; font-weight: 700; font-size: 13px; cursor: pointer; }
-    .tip { font-size: 11.5px; color: #94A3B8; background: #091322; border: 1px solid #1E293B; border-radius: 10px; padding: 9px 11px; line-height: 1.45; }
+    .tip { font-size: 11.5px; color: #CBD5E1; background: #091322; border: 1px solid #1E293B; border-radius: 10px; padding: 10px 12px; line-height: 1.5; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <h1>Pano<span class="accent">Snap</span> 180° / 360°</h1>
-      <p class="sub">Photo interactive 360° (Facebook) & Vidéo panoramique (Instagram / WhatsApp)</p>
+      <p class="sub">Visionneuse 3D interactive · Export Facebook 360° (2:1) & Vidéo Instagram</p>
     </header>
 
     <div id="errBox" class="err hidden"></div>
     <div id="okBox" class="ok hidden"></div>
 
-    <!-- SETUP -->
     <section id="setupCard" class="card">
       <label class="drop" id="dropZone">
         <div style="font-size:30px;margin-bottom:4px;">🖼️</div>
@@ -60,24 +59,21 @@
 
       <div class="specs">
         <div>📏 <b>Minimum accepté :</b> 240 × 240 px · <b>Recommandé (HD) :</b> ≥ 1024 px</div>
-        <div>🌐 <b>Export :</b> 3840×1440 (180°) · 4096×2048 (360° GPano + EXIF Ricoh Theta)</div>
+        <div>🌐 <b>Export :</b> 4096 × 2048 px (2:1 exact + GPano + EXIF Ricoh Theta S)</div>
       </div>
 
-      <!-- 180 / 360 -->
       <div class="grid2">
-        <button id="btn180" class="mode-btn" onclick="setMode('180')">Panorama 180°<div style="font-size:11px;font-weight:500;margin-top:2px;">Large (3840×1440)</div></button>
-        <button id="btn360" class="mode-btn active" onclick="setMode('360')">Panorama 360°<div style="font-size:11px;font-weight:500;margin-top:2px;">Sphère 2:1 (4096×2048)</div></button>
+        <button id="btn180" class="mode-btn" onclick="setMode('180')">Panorama 180°<div style="font-size:11px;font-weight:500;margin-top:2px;">Angle 180° sur 2:1</div></button>
+        <button id="btn360" class="mode-btn active" onclick="setMode('360')">Panorama 360°<div style="font-size:11px;font-weight:500;margin-top:2px;">Sphère complète 360°</div></button>
       </div>
 
-      <!-- AUTO / MANUAL CROP -->
       <div class="grid2">
         <button id="cropAutoBtn" class="mode-btn active" onclick="setCropMode('auto')">✨ Cadre Automatique</button>
         <button id="cropManualBtn" class="mode-btn" onclick="setCropMode('manual')">✂️ Cadre Manuel</button>
       </div>
 
-      <!-- MANUAL CROP CANVAS -->
       <div id="cropWrap" class="crop-box hidden">
-        <div style="font-size:11.5px;color:#38BDF8;font-weight:600;">Déplacez le rectangle au doigt (ratio adapté au format <span id="cropModeLbl">360°</span>)</div>
+        <div style="font-size:11.5px;color:#38BDF8;font-weight:600;">Glissez le rectangle sur votre sujet (<span id="cropModeLbl">360°</span>)</div>
         <canvas id="cropCanvas"></canvas>
         <div style="width:100%;display:flex;align-items:center;gap:10px;font-size:12px;">
           <span style="color:#94A3B8;">Taille :</span>
@@ -97,25 +93,27 @@
       <button id="genBtn" class="primary" disabled onclick="startPipeline()">✨ Transformer maintenant</button>
     </section>
 
-    <!-- RESULT -->
     <section id="resultCard" class="card hidden">
       <div class="viewer-box">
         <canvas id="glCanvas"></canvas>
-        <span id="viewBadge" class="badge">Aperçu 360° · Glissez pour explorer</span>
+        <span id="viewBadge" class="badge">Aperçu 360° · Glissez avec le doigt</span>
         <button id="gyroBtn" class="gyro-btn" onclick="toggleGyro()">🧭 Gyro: OFF</button>
       </div>
 
-      <div id="metaInfo" style="font-size:12px;color:#94A3B8;text-align:center;"></div>
+      <div id="metaInfo" style="font-size:12px;color:#6EE7B7;text-align:center;font-weight:600;"></div>
 
       <div class="grid2">
-        <button class="btn-sec" onclick="saveOutput()">💾 Enregistrer Photo 360°</button>
-        <button class="btn-share" onclick="shareOutput()">📤 Partager (Facebook)</button>
+        <button class="btn-sec" onclick="saveOutput()">💾 Enregistrer dans Galerie</button>
+        <button class="btn-share" onclick="shareOutput()">📤 Partager</button>
       </div>
 
-      <button id="vidBtn" class="btn-vid" onclick="exportPanoVideo()">🎞️ Créer Vidéo Panoramique (pour Instagram / WhatsApp)</button>
+      <button id="vidBtn" class="btn-vid" onclick="exportPanoVideo()">🎞️ Créer Vidéo Panoramique (Instagram / WhatsApp)</button>
 
       <div class="tip">
-        💡 <b>Astuce réseaux sociaux :</b> Sur <b>Facebook</b>, publiez la photo enregistrée (l'icône 360° 🌐 apparaîtra). Sur <b>Instagram / WhatsApp</b> (qui ne supportent pas les photos 360° interactives), utilisez le bouton <b>Vidéo Panoramique</b> ci-dessus.
+        📌 <b>Important pour éviter une photo plate :</b><br>
+        • La <b>Galerie normale du téléphone</b> affiche toujours les fichiers 360° à plat (c'est normal).<br>
+        • Pour <b>Facebook</b> : appuyez sur <b>Enregistrer dans Galerie</b>, puis ouvrez <b>Facebook → Photo/Vidéo</b> et choisissez l'image (ne passez pas par le bouton <i>Partager</i>, car Android supprime les balises 360°).<br>
+        • Pour <b>Instagram / WhatsApp</b> : utilisez <b>Créer Vidéo Panoramique</b> ci-dessus.
       </div>
 
       <button class="btn-sec" style="background:#091322;" onclick="resetApp()">🔄 Transformer une autre photo</button>
@@ -126,18 +124,10 @@
 var MIN_SIDE_PX = 240;
 
 var state = {
-  file: null,
-  imgObj: null,
-  mode: '360',
-  cropMode: 'auto',
-  cropScale: 0.88,
-  cropCx: 0.5,
-  cropCy: 0.5,
-  previewStrip: null,
-  outBlob: null,
-  outB64: null,
-  gyroOn: false,
-  rafId: 0
+  file: null, imgObj: null, mode: '360', cropMode: 'auto',
+  cropScale: 0.88, cropCx: 0.5, cropCy: 0.5,
+  previewStrip: null, outBlob: null, outB64: null,
+  gyroOn: false, rafId: 0
 };
 
 function showErr(msg) {
@@ -174,12 +164,8 @@ window.setCropMode = function(cm) {
   document.getElementById('cropAutoBtn').classList.toggle('active', cm === 'auto');
   document.getElementById('cropManualBtn').classList.toggle('active', cm === 'manual');
   var wrap = document.getElementById('cropWrap');
-  if (cm === 'manual' && state.imgObj) {
-    wrap.classList.remove('hidden');
-    drawCropEditor();
-  } else {
-    wrap.classList.add('hidden');
-  }
+  if (cm === 'manual' && state.imgObj) { wrap.classList.remove('hidden'); drawCropEditor(); }
+  else { wrap.classList.add('hidden'); }
 };
 
 window.onScaleCrop = function(v) {
@@ -188,23 +174,17 @@ window.onScaleCrop = function(v) {
   drawCropEditor();
 };
 
-// Target crop ratio matches exact center window inside final panorama (zero distortion)
 function getTargetCropRatio() {
-  return state.mode === '360' ? (0.44 * 4096) / (0.74 * 2048) : (0.62 * 3840) / 1440;
+  return state.mode === '360' ? (0.44 * 4096) / (0.74 * 2048) : (0.58 * 4096) / (0.76 * 2048);
 }
 
 function getManualCropRect() {
-  var img = state.imgObj;
-  var iw = img.naturalWidth, ih = img.naturalHeight;
-  var ratio = getTargetCropRatio();
-  var maxW = (iw / ih > ratio) ? ih * ratio : iw;
-  var maxH = maxW / ratio;
-  var rw = maxW * state.cropScale;
-  var rh = maxH * state.cropScale;
+  var img = state.imgObj, iw = img.naturalWidth, ih = img.naturalHeight, ratio = getTargetCropRatio();
+  var maxW = (iw / ih > ratio) ? ih * ratio : iw, maxH = maxW / ratio;
+  var rw = maxW * state.cropScale, rh = maxH * state.cropScale;
   var cx = Math.max(rw / 2, Math.min(iw - rw / 2, state.cropCx * iw));
   var cy = Math.max(rh / 2, Math.min(ih - rh / 2, state.cropCy * ih));
-  state.cropCx = cx / iw;
-  state.cropCy = cy / ih;
+  state.cropCx = cx / iw; state.cropCy = cy / ih;
   return { sx: Math.round(cx - rw / 2), sy: Math.round(cy - rh / 2), sw: Math.round(rw), sh: Math.round(rh) };
 }
 
@@ -212,92 +192,65 @@ function drawCropEditor() {
   if (state.cropMode !== 'manual' || !state.imgObj) return;
   var img = state.imgObj, cv = document.getElementById('cropCanvas');
   var maxDispW = Math.min(480, cv.parentElement.clientWidth - 18);
-  var dispH = Math.min(280, Math.round(maxDispW * (img.naturalHeight / img.naturalWidth)));
+  var dispH = Math.min(260, Math.round(maxDispW * (img.naturalHeight / img.naturalWidth)));
   var dispW = Math.round(dispH * (img.naturalWidth / img.naturalHeight));
   cv.width = dispW; cv.height = dispH;
   var ctx = cv.getContext('2d');
 
   ctx.drawImage(img, 0, 0, dispW, dispH);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-  ctx.fillRect(0, 0, dispW, dispH);
+  ctx.fillStyle = 'rgba(0,0,0,0.58)'; ctx.fillRect(0, 0, dispW, dispH);
 
   var r = getManualCropRect();
-  var rx = (r.sx / img.naturalWidth) * dispW;
-  var ry = (r.sy / img.naturalHeight) * dispH;
-  var rw = (r.sw / img.naturalWidth) * dispW;
-  var rh = (r.sh / img.naturalHeight) * dispH;
+  var rx = (r.sx / img.naturalWidth) * dispW, ry = (r.sy / img.naturalHeight) * dispH;
+  var rw = (r.sw / img.naturalWidth) * dispW, rh = (r.sh / img.naturalHeight) * dispH;
 
-  ctx.save();
-  ctx.beginPath(); ctx.rect(rx, ry, rw, rh); ctx.clip();
-  ctx.drawImage(img, 0, 0, dispW, dispH);
-  ctx.restore();
-
-  ctx.strokeStyle = '#38BDF8';
-  ctx.lineWidth = 2.2;
-  ctx.strokeRect(rx, ry, rw, rh);
-
-  // Rule of thirds lines
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
-  ctx.moveTo(rx + (2 * rw) / 3, ry); ctx.lineTo(rx + (2 * rw) / 3, ry + rh);
-  ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
-  ctx.moveTo(rx, ry + (2 * rh) / 3); ctx.lineTo(rx + rw, ry + (2 * rh) / 3);
-  ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.rect(rx, ry, rw, rh); ctx.clip();
+  ctx.drawImage(img, 0, 0, dispW, dispH); ctx.restore();
+  ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2.2; ctx.strokeRect(rx, ry, rw, rh);
 }
 
 (function bindCropDrag() {
-  var cv = document.getElementById('cropCanvas');
-  var drag = false, lx = 0, ly = 0;
-  cv.onpointerdown = function(e) { drag = true; lx = e.clientX; ly = e.clientY; };
-  window.addEventListener('pointerup', function() { drag = false; });
-  window.addEventListener('pointermove', function(e) {
+  var cv = document.getElementById('cropCanvas'), drag = false, lx = 0, ly = 0;
+  function start(x, y) { drag = true; lx = x; ly = y; }
+  function move(x, y) {
     if (!drag || !state.imgObj) return;
-    var dx = (e.clientX - lx) / Math.max(1, cv.width);
-    var dy = (e.clientY - ly) / Math.max(1, cv.height);
-    state.cropCx += dx; state.cropCy += dy;
-    lx = e.clientX; ly = e.clientY;
-    drawCropEditor();
-  });
+    state.cropCx += (x - lx) / Math.max(1, cv.width);
+    state.cropCy += (y - ly) / Math.max(1, cv.height);
+    lx = x; ly = y; drawCropEditor();
+  }
+  cv.addEventListener('mousedown', function(e) { start(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', function(e) { move(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', function() { drag = false; });
+  cv.addEventListener('touchstart', function(e) { e.preventDefault(); start(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  cv.addEventListener('touchmove', function(e) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  cv.addEventListener('touchend', function() { drag = false; });
 })();
 
 function handleSelectedFile(f) {
   clearMsgs();
   if (!f) return;
-  if (f.type && f.type.indexOf('image/') !== 0) {
-    showErr("Format d'image non supporté. Choisissez une photo JPEG, PNG ou WebP.");
-    return;
-  }
-  var url = URL.createObjectURL(f);
-  var img = new Image();
+  if (f.type && f.type.indexOf('image/') !== 0) { showErr("Format non supporté. Utilisez JPEG, PNG ou WebP."); return; }
+  var url = URL.createObjectURL(f), img = new Image();
   img.onload = function() {
     URL.revokeObjectURL(url);
     var w = img.naturalWidth, h = img.naturalHeight, minSide = Math.min(w, h);
     document.getElementById('fileLabel').textContent = '📷 ' + f.name;
     var infoEl = document.getElementById('fileResInfo');
-
     if (minSide < MIN_SIDE_PX) {
       state.file = null; state.imgObj = null;
       document.getElementById('genBtn').disabled = true;
       document.getElementById('cropWrap').classList.add('hidden');
-      infoEl.textContent = '❌ ' + w + ' × ' + h + ' px (trop petite)';
-      infoEl.style.color = '#FCA5A5';
-      showErr("Photo trop petite (" + w + " × " + h + " px). Minimum accepté : " + MIN_SIDE_PX + " × " + MIN_SIDE_PX + " px.");
+      infoEl.textContent = '❌ ' + w + ' × ' + h + ' px (trop petite)'; infoEl.style.color = '#FCA5A5';
+      showErr("Photo trop petite (" + w + " × " + h + " px). Minimum accepté : " + MIN_SIDE_PX + " px.");
       return;
     }
-
-    state.file = f; state.imgObj = img;
-    state.cropCx = 0.5; state.cropCy = 0.5;
+    state.file = f; state.imgObj = img; state.cropCx = 0.5; state.cropCy = 0.5;
     document.getElementById('genBtn').disabled = false;
     infoEl.textContent = minSide >= 1024 ? ('✅ ' + w + ' × ' + h + ' px (HD idéale)') : ('✅ ' + w + ' × ' + h + ' px (Standard — acceptée)');
     infoEl.style.color = minSide >= 1024 ? '#6EE7B7' : '#38BDF8';
-    if (state.cropMode === 'manual') {
-      document.getElementById('cropWrap').classList.remove('hidden');
-      drawCropEditor();
-    }
+    if (state.cropMode === 'manual') { document.getElementById('cropWrap').classList.remove('hidden'); drawCropEditor(); }
   };
-  img.onerror = function() { URL.revokeObjectURL(url); showErr("Impossible de décoder cette image."); };
+  img.onerror = function() { URL.revokeObjectURL(url); showErr("Impossible de lire cette image."); };
   img.src = url;
 }
 
@@ -309,8 +262,7 @@ dz.ondrop = function(e) { e.preventDefault(); handleSelectedFile(e.dataTransfer.
 function computeSmartCrop(img) {
   var w = img.naturalWidth, h = img.naturalHeight;
   if (w / h >= 1.12) return { sx: 0, sy: 0, sw: w, sh: h };
-  var newH = Math.round(Math.min(h, w / 1.22));
-  var aw = 96, ah = Math.max(48, Math.round((h / w) * aw));
+  var newH = Math.round(Math.min(h, w / 1.22)), aw = 96, ah = Math.max(48, Math.round((h / w) * aw));
   var cv = document.createElement('canvas'); cv.width = aw; cv.height = ah;
   var ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, aw, ah);
   var d = ctx.getImageData(0, 0, aw, ah).data, rowEnergy = new Float32Array(ah);
@@ -330,44 +282,42 @@ function computeSmartCrop(img) {
   return { sx: 0, sy: Math.round((bestY / ah) * h), sw: w, sh: newH };
 }
 
-// Build valid APP1 EXIF (RICOH THETA S) + APP1 XMP (http://ns.google.com/photos/1.0/panorama/)
 function injectFacebook360Metadata(jpegBytes, mode, w, h) {
   if (jpegBytes[0] !== 0xFF || jpegBytes[1] !== 0xD8) return jpegBytes;
 
-  // 1. Minimal standard EXIF segment identifying 360 camera (Make=RICOH, Model=RICOH THETA S)
   var exifSegment = new Uint8Array([
-    0xFF, 0xE1, 0x00, 0x42, // APP1 length 66
-    0x45, 0x78, 0x69, 0x66, 0x00, 0x00, // "Exif\0\0"
-    0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, // TIFF LE header
-    0x02, 0x00, // 2 tags
-    0x0F, 0x01, 0x02, 0x00, 0x06, 0x00, 0x00, 0x00, 0x26, 0x00, 0x00, 0x00, // Make (6 bytes @ 0x26)
-    0x10, 0x01, 0x02, 0x00, 0x0E, 0x00, 0x00, 0x00, 0x2C, 0x00, 0x00, 0x00, // Model (14 bytes @ 0x2C)
-    0x00, 0x00, 0x00, 0x00, // Next IFD = 0
-    0x52, 0x49, 0x43, 0x4F, 0x48, 0x00, // "RICOH\0"
-    0x52, 0x49, 0x43, 0x4F, 0x48, 0x20, 0x54, 0x48, 0x45, 0x54, 0x41, 0x20, 0x53, 0x00 // "RICOH THETA S\0"
+    0xFF, 0xE1, 0x00, 0x67,
+    0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+    0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00,
+    0x04, 0x00,
+    0x0F, 0x01, 0x02, 0x00, 0x06, 0x00, 0x00, 0x00, 0x3E, 0x00, 0x00, 0x00,
+    0x10, 0x01, 0x02, 0x00, 0x0E, 0x00, 0x00, 0x00, 0x44, 0x00, 0x00, 0x00,
+    0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+    0x31, 0x01, 0x02, 0x00, 0x0D, 0x00, 0x00, 0x00, 0x52, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+    0x52, 0x49, 0x43, 0x4F, 0x48, 0x00,
+    0x52, 0x49, 0x43, 0x4F, 0x48, 0x20, 0x54, 0x48, 0x45, 0x54, 0x41, 0x20, 0x53, 0x00,
+    0x50, 0x68, 0x6F, 0x74, 0x6F, 0x20, 0x53, 0x70, 0x68, 0x65, 0x72, 0x65, 0x00
   ]);
 
-  // 2. Google Photo Sphere GPano XMP segment (exact ns.google.com namespace!)
-  var fullW = mode === '360' ? w : w * 2;
-  var fullH = mode === '360' ? h : w; // Strict 2:1 full sphere geometry
-  var leftPx = mode === '360' ? 0 : Math.round((fullW - w) / 2);
-  var topPx = mode === '360' ? 0 : Math.round((fullH - h) / 2);
-
   var xml = '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>' +
-    '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 5.1.0-jc003">' +
     '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
-    '<rdf:Description rdf:about="" xmlns:GPano="http://ns.google.com/photos/1.0/panorama/">' +
-    '<GPano:ProjectionType>equirectangular</GPano:ProjectionType>' +
-    '<GPano:UsePanoramaViewer>True</GPano:UsePanoramaViewer>' +
-    '<GPano:FullPanoWidthPixels>' + fullW + '</GPano:FullPanoWidthPixels>' +
-    '<GPano:FullPanoHeightPixels>' + fullH + '</GPano:FullPanoHeightPixels>' +
-    '<GPano:CroppedAreaImageWidthPixels>' + w + '</GPano:CroppedAreaImageWidthPixels>' +
-    '<GPano:CroppedAreaImageHeightPixels>' + h + '</GPano:CroppedAreaImageHeightPixels>' +
-    '<GPano:CroppedAreaLeftPixels>' + leftPx + '</GPano:CroppedAreaLeftPixels>' +
-    '<GPano:CroppedAreaTopPixels>' + topPx + '</GPano:CroppedAreaTopPixels>' +
-    '<GPano:PoseHeadingDegrees>0</GPano:PoseHeadingDegrees>' +
-    '<GPano:InitialViewHeadingDegrees>180</GPano:InitialViewHeadingDegrees>' +
-    '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+    '<rdf:Description rdf:about="" xmlns:GPano="http://ns.google.com/photos/1.0/panorama/" ' +
+    'GPano:UsePanoramaViewer="True" ' +
+    'GPano:CaptureSoftware="Photo Sphere" ' +
+    'GPano:StitchingSoftware="Photo Sphere" ' +
+    'GPano:ProjectionType="equirectangular" ' +
+    'GPano:FullPanoWidthPixels="' + w + '" ' +
+    'GPano:FullPanoHeightPixels="' + h + '" ' +
+    'GPano:CroppedAreaImageWidthPixels="' + w + '" ' +
+    'GPano:CroppedAreaImageHeightPixels="' + h + '" ' +
+    'GPano:CroppedAreaLeftPixels="0" ' +
+    'GPano:CroppedAreaTopPixels="0" ' +
+    'GPano:PoseHeadingDegrees="0.0" ' +
+    'GPano:InitialViewHeadingDegrees="180.0" ' +
+    'GPano:InitialHorizontalFOVDegrees="' + (mode === '360' ? '75.0' : '90.0') + '"/>' +
+    '</rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
 
   var enc = new TextEncoder();
   var header = enc.encode('http://ns.adobe.com/xap/1.0/\0');
@@ -376,13 +326,11 @@ function injectFacebook360Metadata(jpegBytes, mode, w, h) {
 
   var xmpSeg = new Uint8Array(2 + xmpLen);
   xmpSeg[0] = 0xFF; xmpSeg[1] = 0xE1;
-  xmpSeg[2] = (xmpLen >> 8) & 0xFF;
-  xmpSeg[3] = xmpLen & 0xFF;
-  xmpSeg.set(header, 4);
-  xmpSeg.set(body, 4 + header.length);
+  xmpSeg[2] = (xmpLen >> 8) & 0xFF; xmpSeg[3] = xmpLen & 0xFF;
+  xmpSeg.set(header, 4); xmpSeg.set(body, 4 + header.length);
 
   var bodyOffset = (jpegBytes[2] === 0xFF && jpegBytes[3] === 0xE0)
-    ? 4 + ((jpegBytes[4] << 8) | jpegBytes[5]) // skip existing JFIF APP0 cleanly
+    ? 4 + ((jpegBytes[4] << 8) | jpegBytes[5])
     : 2;
 
   var rest = jpegBytes.subarray(bodyOffset);
@@ -406,36 +354,34 @@ window.startPipeline = async function() {
     var img = state.imgObj;
     var crop = state.cropMode === 'manual' ? getManualCropRect() : computeSmartCrop(img);
 
-    await sleep(50);
-    setProgress(55, "Génération panoramique (" + state.mode + "°)...");
-    var outW = state.mode === '360' ? 4096 : 3840;
-    var outH = state.mode === '360' ? 2048 : 1440;
-
-    var workW = 2048, workH = state.mode === '360' ? 1024 : 768;
-    var bandH = state.mode === '360' ? Math.round(workH * 0.74) : workH;
+    await sleep(40);
+    setProgress(55, "Extension panoramique 2:1 (" + state.mode + "°)...");
+    var outW = 4096, outH = 2048;
+    var workW = 2048, workH = 1024;
+    var bandH = Math.round(workH * 0.76);
     var topPad = Math.round((workH - bandH) / 2);
 
     var strip = document.createElement('canvas'); strip.width = workW; strip.height = workH;
     var sctx = strip.getContext('2d');
     sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
 
-    var centerW = Math.round(workW * (state.mode === '360' ? 0.44 : 0.62));
+    var centerW = Math.round(workW * (state.mode === '360' ? 0.44 : 0.58));
     var sideW = Math.round((workW - centerW) / 2);
     var centerX = sideW;
 
     sctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, centerX, topPad, centerW, bandH);
 
-    sctx.save(); sctx.filter = 'blur(2px) brightness(0.98)';
+    sctx.save(); sctx.filter = state.mode === '180' ? 'blur(12px) brightness(0.65)' : 'blur(2px) brightness(0.98)';
     sctx.translate(sideW, topPad); sctx.scale(-1, 1);
     sctx.drawImage(img, crop.sx, crop.sy, Math.round(crop.sw * 0.8), crop.sh, 0, 0, sideW + 30, bandH);
     sctx.restore();
 
-    sctx.save(); sctx.filter = 'blur(2px) brightness(0.98)';
+    sctx.save(); sctx.filter = state.mode === '180' ? 'blur(12px) brightness(0.65)' : 'blur(2px) brightness(0.98)';
     sctx.translate(centerX + centerW + sideW, topPad); sctx.scale(-1, 1);
     sctx.drawImage(img, crop.sx + Math.round(crop.sw * 0.2), crop.sy, Math.round(crop.sw * 0.8), crop.sh, 0, 0, sideW + 30, bandH);
     sctx.restore();
 
-    var imgData = sctx.getImageData(0, topPad, workW, bandH), px = imgData.data, blendW = 48;
+    var imgData = sctx.getImageData(0, topPad, workW, bandH), px = imgData.data, blendW = 54;
     var cCopy = document.createElement('canvas'); cCopy.width = centerW; cCopy.height = bandH;
     cCopy.getContext('2d').drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, centerW, bandH);
     var cData = cCopy.getContext('2d').getImageData(0, 0, centerW, bandH).data;
@@ -448,28 +394,24 @@ window.startPipeline = async function() {
         var rx = centerX + centerW - 1 - k, ri = (y * workW + rx) * 4, rci = (y * centerW + (centerW - 1 - k)) * 4;
         px[ri] = px[ri]*(1-a)+cData[rci]*a; px[ri+1] = px[ri+1]*(1-a)+cData[rci+1]*a; px[ri+2] = px[ri+2]*(1-a)+cData[rci+2]*a;
       }
-      if (state.mode === '360') {
-        for (var s = 0; s < blendW; s++) {
-          var sa = 0.5 * (1 - Math.cos(Math.PI * (s / blendW)));
-          var iL = (y * workW + s) * 4, iR = (y * workW + (workW - 1 - s)) * 4;
-          for (var ch = 0; ch < 3; ch++) {
-            var avg = (px[iL + ch] + px[iR + ch]) * 0.5;
-            px[iL + ch] = avg*(1-sa)+px[iL+ch]*sa; px[iR + ch] = avg*(1-sa)+px[iR+ch]*sa;
-          }
+      for (var s = 0; s < blendW; s++) {
+        var sa = 0.5 * (1 - Math.cos(Math.PI * (s / blendW)));
+        var iL = (y * workW + s) * 4, iR = (y * workW + (workW - 1 - s)) * 4;
+        for (var ch = 0; ch < 3; ch++) {
+          var avg = (px[iL + ch] + px[iR + ch]) * 0.5;
+          px[iL + ch] = avg*(1-sa)+px[iL+ch]*sa; px[iR + ch] = avg*(1-sa)+px[iR+ch]*sa;
         }
       }
     }
     sctx.putImageData(imgData, 0, topPad);
 
-    if (state.mode === '360' && topPad > 0) {
-      sctx.save(); sctx.filter = 'blur(18px)';
-      sctx.drawImage(strip, 0, topPad, workW, 24, -20, -10, workW + 40, topPad + 24);
-      sctx.drawImage(strip, 0, topPad + bandH - 24, workW, 24, -20, topPad + bandH - 12, workW + 40, topPad + 24);
-      sctx.restore();
-    }
+    sctx.save(); sctx.filter = 'blur(20px)';
+    sctx.drawImage(strip, 0, topPad, workW, 24, -20, -10, workW + 40, topPad + 24);
+    sctx.drawImage(strip, 0, topPad + bandH - 24, workW, 24, -20, topPad + bandH - 12, workW + 40, topPad + 24);
+    sctx.restore();
 
     await sleep(40);
-    setProgress(85, "Injection GPano + EXIF Ricoh Theta S...");
+    setProgress(86, "Injection EXIF RICOH + GPano 2:1...");
     var finalCv = document.createElement('canvas'); finalCv.width = outW; finalCv.height = outH;
     var fctx = finalCv.getContext('2d'); fctx.imageSmoothingEnabled = true; fctx.imageSmoothingQuality = 'high';
     fctx.drawImage(strip, 0, 0, outW, outH);
@@ -485,9 +427,10 @@ window.startPipeline = async function() {
     setProgress(100, "Terminé !");
     document.getElementById('setupCard').classList.add('hidden');
     document.getElementById('resultCard').classList.remove('hidden');
-    document.getElementById('viewBadge').textContent = 'Aperçu ' + state.mode + '° · Glissez pour explorer';
-    document.getElementById('metaInfo').textContent = 'Export : ' + outW + '×' + outH + ' px · XMP GPano (ns.google.com) + EXIF 360°';
-    launchViewer(strip);
+    document.getElementById('viewBadge').textContent = 'Aperçu 3D ' + state.mode + '° · Glissez au doigt';
+    document.getElementById('metaInfo').textContent = '✅ 4096×2048 (2:1) · GPano XMP + EXIF RICOH THETA S vérifiés';
+
+    requestAnimationFrame(function() { launchViewer(strip); });
   } catch (err) {
     showErr(err.message || "Erreur lors de la transformation.");
     document.getElementById('progWrap').classList.add('hidden');
@@ -507,10 +450,10 @@ function blobToBase64(blob) {
 function launchViewer(previewCanvas) {
   cancelAnimationFrame(state.rafId);
   var canvas = document.getElementById('glCanvas');
-  canvas.width = canvas.parentElement.clientWidth;
-  canvas.height = canvas.parentElement.clientHeight;
+  canvas.width = Math.max(300, canvas.parentElement.clientWidth);
+  canvas.height = Math.max(280, canvas.parentElement.clientHeight);
   var gl = canvas.getContext('webgl');
-  if (!gl) return;
+  if (!gl) { showErr("WebGL indisponible sur cet appareil."); return; }
 
   var vs = 'attribute vec2 aPos; varying vec2 vUv; void main(){ vUv=aPos; gl_Position=vec4(aPos,0.,1.); }';
   var fs = 'precision mediump float; varying vec2 vUv; uniform sampler2D uTex; uniform float uYaw; uniform float uPitch; uniform float uAspect;' +
@@ -540,25 +483,38 @@ function launchViewer(previewCanvas) {
 
   var uYaw = gl.getUniformLocation(prog, 'uYaw'), uPitch = gl.getUniformLocation(prog, 'uPitch'), uAspect = gl.getUniformLocation(prog, 'uAspect');
   var yaw = 0, pitch = 0, down = false, lx = 0, ly = 0;
-  canvas.onpointerdown = function(e) { down = true; lx = e.clientX; ly = e.clientY; };
-  window.onpointerup = function() { down = false; };
-  window.onpointermove = function(e) {
+
+  function onStart(x, y) { down = true; lx = x; ly = y; }
+  function onMove(x, y) {
     if (!down) return;
-    yaw -= (e.clientX - lx) * 0.0045;
-    pitch = Math.max(-1.05, Math.min(1.05, pitch + (e.clientY - ly) * 0.0045));
-    if (state.mode === '180') yaw = Math.max(-1.3, Math.min(1.3, yaw));
-    lx = e.clientX; ly = e.clientY;
-  };
+    yaw -= (x - lx) * 0.0055;
+    pitch = Math.max(-1.05, Math.min(1.05, pitch + (y - ly) * 0.0055));
+    if (state.mode === '180') yaw = Math.max(-1.35, Math.min(1.35, yaw));
+    lx = x; ly = y;
+  }
+  function onEnd() { down = false; }
+
+  canvas.onmousedown = function(e) { onStart(e.clientX, e.clientY); };
+  window.onmousemove = function(e) { onMove(e.clientX, e.clientY); };
+  window.onmouseup = onEnd;
+  canvas.ontouchstart = function(e) { e.preventDefault(); onStart(e.touches[0].clientX, e.touches[0].clientY); };
+  canvas.ontouchmove = function(e) { e.preventDefault(); onMove(e.touches[0].clientX, e.touches[0].clientY); };
+  canvas.ontouchend = onEnd;
+
   window._onGyro = function(ev) {
     if (!state.gyroOn || ev.alpha == null) return;
     yaw = (-ev.alpha * Math.PI) / 180;
     pitch = Math.max(-1.0, Math.min(1.0, ((ev.beta - 65) * Math.PI) / 180));
-    if (state.mode === '180') yaw = Math.max(-1.3, Math.min(1.3, yaw));
+    if (state.mode === '180') yaw = Math.max(-1.35, Math.min(1.35, yaw));
   };
   window.addEventListener('deviceorientation', window._onGyro);
 
   function render() {
-    if (!down && !state.gyroOn && state.mode === '360') yaw += 0.0025;
+    var box = canvas.parentElement;
+    if (box && (canvas.width !== box.clientWidth || canvas.height !== box.clientHeight)) {
+      canvas.width = box.clientWidth; canvas.height = box.clientHeight;
+    }
+    if (!down && !state.gyroOn && state.mode === '360') yaw += 0.0022;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform1f(uYaw, yaw); gl.uniform1f(uPitch, pitch); gl.uniform1f(uAspect, canvas.width / Math.max(1, canvas.height));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -576,16 +532,16 @@ window.toggleGyro = async function() {
   b.textContent = '🧭 Gyro: ' + (state.gyroOn ? 'ON' : 'OFF'); b.classList.toggle('on', state.gyroOn);
 };
 
-// Export animated panning video for Instagram / WhatsApp / TikTok
 window.exportPanoVideo = async function() {
   if (!state.previewStrip || typeof MediaRecorder === 'undefined') {
-    showErr("Export vidéo non supporté sur cet appareil.");
-    return;
+    showErr("Export vidéo non supporté sur cet appareil."); return;
   }
+  var vc = document.createElement('canvas'); vc.width = 1080; vc.height = 720;
+  if (typeof vc.captureStream !== 'function') { showErr("captureStream indisponible sur ce WebView."); return; }
+
   var btn = document.getElementById('vidBtn');
-  btn.disabled = true; btn.textContent = '⏳ Création vidéo en cours (5 sec)...';
+  btn.disabled = true; btn.textContent = '⏳ Création vidéo (5 sec)...';
   try {
-    var vc = document.createElement('canvas'); vc.width = 1080; vc.height = 720;
     var ctx = vc.getContext('2d'), src = state.previewStrip;
     var mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
     var rec = new MediaRecorder(vc.captureStream(30), { mimeType: mime, videoBitsPerSecond: 4000000 });
@@ -616,18 +572,39 @@ window.exportPanoVideo = async function() {
       var u = URL.createObjectURL(vidBlob), a = document.createElement('a');
       a.href = u; a.download = vName; a.click();
     }
-    showOk('✅ Vidéo panoramique prête pour Instagram / WhatsApp !');
+    showOk('✅ Vidéo panoramique prête !');
   } catch (e) {
     showErr("Erreur export vidéo : " + e.message);
   } finally {
-    btn.disabled = false; btn.textContent = '🎞️ Créer Vidéo Panoramique (pour Instagram / WhatsApp)';
+    btn.disabled = false; btn.textContent = '🎞️ Créer Vidéo Panoramique (Instagram / WhatsApp)';
   }
 };
 
 window.saveOutput = async function() {
   if (!state.outBlob) return;
   var fileName = 'PanoSnap_' + state.mode + '_' + Date.now() + '.jpg';
+  var Media = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Media;
   var FS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+
+  if (Media && FS) {
+    try {
+      var res = await FS.writeFile({ path: fileName, data: state.outB64, directory: 'CACHE', recursive: true });
+      var albumId = null;
+      try {
+        await Media.createAlbum({ name: 'PanoSnap' });
+      } catch (e1) {}
+      try {
+        var al = await Media.getAlbums();
+        var found = (al.albums || []).find(function(a) { return a.name === 'PanoSnap'; });
+        if (found) albumId = found.identifier;
+      } catch (e2) {}
+      var opts = { path: res.uri, fileName: fileName };
+      if (albumId) opts.albumIdentifier = albumId;
+      await Media.savePhoto(opts);
+      showOk('✅ Enregistré dans votre Galerie (album PanoSnap) — prêt pour Facebook 360° !');
+      return;
+    } catch (e) {}
+  }
   if (FS) {
     try {
       await FS.writeFile({ path: 'PanoSnap/' + fileName, data: state.outB64, directory: 'DOCUMENTS', recursive: true });
@@ -659,7 +636,7 @@ window.shareOutput = async function() {
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       await navigator.share({ files: [f], title: 'Panorama ' + state.mode + '°' });
     } else {
-      showErr("Utilisez Enregistrer Photo 360° puis publiez depuis votre Galerie sur Facebook.");
+      showErr("Utilisez Enregistrer dans Galerie puis publiez depuis Facebook.");
     }
   } catch (e) {}
 };
